@@ -1,5 +1,19 @@
 [
   {
+    "id": "elisabeth-bennet-sur-le-divan-quiz",
+    "title": "Elisabeth Bennet sur le divan : Psychologie d'une jeune britannique",
+    "desc": "Elle a de l'esprit, du caractère, et elle se trompe magistralement. Orgueil et Préjugés est un manuel de psychologie sociale déguisé en…",
+    "emoji": "🦸",
+    "color": "#1F4E6B",
+    "catLabel": "Nos héros sur le divan",
+    "duration": "5 min",
+    "testUrl": "tests/elisabeth-bennet-sur-le-divan-quiz.html",
+    "articleUrl": "articles/elisabeth-bennet-sur-le-divan/",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/eijqtmrc48zzmay62yji",
+    "isNew": true,
+    "status": "published"
+  },
+  {
     "id": "difference-de-libido-quand-le-couple-craque-quiz",
     "title": "Différence de libido : quand le couple craque",
     "desc": "L'un a envie, l'autre pas. Loin d'être une panne ou une faute, le décalage de désir est l'un des défis les plus banals — et les plus tus —…",
