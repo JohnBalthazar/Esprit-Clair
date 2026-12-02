@@ -1,5 +1,35 @@
 [
   {
+    "id": "meilleurs-livres-tdah-comparatif",
+    "title": "Comparatif exhaustif des meilleurs livres TDAH",
+    "type": "article",
+    "excerpt": "Guides médicaux, témoignages, BD illustrées, boîtes à outils pour parents : les rayons débordent de livres sur le TDAH. Lequel choisir selon votre situation ? Comparatif complet avec prix, avis de lecteurs, regard de professionnel — et notes.",
+    "date": "2026-12-02",
+    "date_modified": "2026-12-02",
+    "category": "Troubles Psy",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/lgrrrcpsv7qmevef3gb5",
+    "imagePosition": "50% 50%",
+    "imageZoom": 1,
+    "imageGravity": "none",
+    "imageLayout": "top",
+    "readTime": 7,
+    "author": "John Balthazar",
+    "tags": [
+      "tdah",
+      "livres",
+      "comparatif",
+      "psychoeducation",
+      "neurodeveloppement"
+    ],
+    "metaDescription": "Meilleurs livres TDAH en français : Annick Vincent, Jessica McCabe, Alice Gendron… Comparatif complet avec tableau, prix, avis lecteurs et pros, et notes.",
+    "articles_lies": [
+      "tdah-trouble-deficit-attention-hyperactivite",
+      "tdah-amenagements-travail-rqth",
+      "diagnostic-tdah-france"
+    ],
+    "status": "published"
+  },
+  {
     "id": "elisabeth-bennet-sur-le-divan",
     "title": "Elisabeth Bennet sur le divan : Psychologie d'une jeune britannique",
     "type": "article",

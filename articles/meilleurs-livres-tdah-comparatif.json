@@ -73,7 +73,7 @@
     "tdah-amenagements-travail-rqth",
     "diagnostic-tdah-france"
   ],
-  "status": "scheduled",
+  "status": "published",
   "clusters": [
     {
       "cluster": "neuroatypie-adulte",
