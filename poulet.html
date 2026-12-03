@@ -205,6 +205,15 @@
     .tag-chip button { background: none; border: none; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; padding: 0; }
     .tags-hidden-input { border: none; outline: none; font-size: .9rem; min-width: 80px; flex: 1; font-family: inherit; }
 
+    /* ── LECTURE D'UN MESSAGE DE CONTACT ── */
+    .message-dialog { max-width: 720px; }
+    .message-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .85rem; margin-bottom: 18px; }
+    .message-meta dt { color: var(--gray-400); }
+    .message-meta dd { margin: 0; overflow-wrap: anywhere; }
+    .message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: .95rem;
+      background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: var(--radius); padding: 16px; }
+    #messages-table tr[data-id] { cursor: pointer; }
+
     /* ── CONFIRM DIALOG ── */
     .confirm-dialog { max-width: 420px; }
     .confirm-dialog .panel-body { padding: 28px 24px; text-align: center; }
@@ -1933,6 +1942,33 @@
     <div class="panel-footer">
       <button class="btn btn-ghost" onclick="closeHtmlImport()">Annuler</button>
       <button class="btn btn-primary" id="html-import-apply" onclick="applyHtmlImport()" disabled>Appliquer à l'éditeur</button>
+    </div>
+  </div>
+</div>
+
+<!-- LECTURE D'UN MESSAGE DE CONTACT
+     Tout le contenu vient d'un visiteur anonyme : il est rempli uniquement
+     via textContent / propriétés DOM (openMessage), jamais via innerHTML. -->
+<div class="panel-overlay" id="message-overlay">
+  <div class="panel message-dialog" role="dialog" aria-modal="true" aria-labelledby="message-view-title">
+    <div class="panel-header">
+      <h2 id="message-view-title">Message</h2>
+      <button type="button" class="panel-close" id="message-view-close" aria-label="Fermer">×</button>
+    </div>
+    <div class="panel-body">
+      <dl class="message-meta">
+        <dt>De</dt><dd id="message-view-name"></dd>
+        <dt>Email</dt><dd id="message-view-email"></dd>
+        <dt>Date</dt><dd id="message-view-date"></dd>
+        <dt>Objet</dt><dd id="message-view-subject"></dd>
+      </dl>
+      <div class="message-body" id="message-view-body"></div>
+    </div>
+    <div class="panel-footer">
+      <button type="button" class="btn btn-danger" id="message-view-delete">🗑️ Supprimer</button>
+      <button type="button" class="btn btn-ghost" id="message-view-copy">📋 Copier le message</button>
+      <a class="btn btn-primary" id="message-view-reply" rel="noopener noreferrer">✉️ Répondre</a>
+      <button type="button" class="btn btn-ghost" id="message-view-close2">Fermer</button>
     </div>
   </div>
 </div>
@@ -5693,7 +5729,7 @@ async function loadNewsletterSubscribers() {
     }
 
   } catch(e) {
-    if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${e.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${escapeAttr(e.message)}</td></tr>`;
     toast('Erreur newsletter : ' + e.message, 'error');
   }
 }
@@ -5811,7 +5847,7 @@ async function loadAdminComments() {
       toast('Erreur chargement commentaires : ' + e.message, 'error');
     }
     document.getElementById('comments-table').innerHTML =
-      `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${e.message}</td></tr>`;
+      `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${escapeAttr(e.message)}</td></tr>`;
   }
 }
 
@@ -6396,16 +6432,54 @@ async function loadAdminMessages() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
-    adminMessages  = rows.filter(r => r.document).map(r => _fbaParse(r.document));
+    adminMessages  = rows.filter(r => r.document).map(r => _msgNormalize(_fbaParse(r.document)));
     _msgUnreadCount = adminMessages.filter(m => !m.read).length;
     renderMessagesStats();
     renderMessagesTable();
     updateMessagesBadge();
   } catch(e) {
     document.getElementById('messages-table').innerHTML =
-      `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${e.message}</td></tr>`;
-    toast('Erreur messages : ' + e.message, 'error');
+      `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${escapeAttr(e.message)}</td></tr>`;
+    toast('Erreur messages : ' + escapeAttr(e.message), 'error');
   }
+}
+
+/* Les documents `contacts` sont écrits par des visiteurs anonymes : chaque
+   champ peut être absent, d'un autre type (nombre, booléen…) ou piégé.
+   On force tout en chaîne pour qu'aucun .toLowerCase()/.slice() ne casse
+   l'affichage, et l'affichage échappe toujours (escapeAttr ou textContent). */
+function _msgNormalize(m) {
+  const s = v => (v === null || v === undefined) ? '' : String(v);
+  return {
+    id:         s(m.id),
+    name:       s(m.name),
+    email:      s(m.email).trim(),
+    subject:    s(m.subject),
+    message:    s(m.message),
+    created_at: s(m.created_at),
+    read:       m.read === true,
+  };
+}
+
+/* Lien mailto: uniquement pour une adresse au format simple. Exclut tout
+   caractère qui permettrait d'injecter des paramètres (?cc=, &bcc=, #…)
+   ou de sortir de l'URL. Pas de % : mailto: décode %2C en virgule, ce qui
+   ajouterait un destinataire caché. Renvoie '' si l'adresse n'est pas sûre. */
+function _msgMailto(email, subject) {
+  if (!/^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}$/.test(email)) return '';
+  return 'mailto:' + email + '?subject=' + encodeURIComponent('Re: ' + (subject || 'Votre message'));
+}
+
+function _msgDate(iso, withTime) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return withTime
+    ? d.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function _msgUrl(id) {
+  return `${_fbaBase()}/contacts/${encodeURIComponent(id)}?key=${_fbaApiKey()}`;
 }
 
 function updateMessagesBadge() {
@@ -6453,52 +6527,143 @@ function renderMessagesTable() {
       '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--gray-400)">Aucun message</td></tr>';
     return;
   }
+  _msgBindTable();
+  /* Aucun gestionnaire inline construit à partir de l'id (un id Firestore
+     peut contenir ' ou ") : l'id va dans data-id, échappé, et les clics
+     sont traités par délégation dans _msgBindTable(). */
   document.getElementById('messages-table').innerHTML = list.map(m => {
-    const dateStr = new Date(m.created_at).toLocaleDateString('fr-FR',
-      { day: 'numeric', month: 'short', year: 'numeric' });
     const readBadge = m.read
       ? '<span class="badge badge-gray" style="font-size:.7rem">Lu</span>'
       : '<span class="badge badge-orange" style="font-size:.7rem">Nouveau</span>';
-    const excerpt = (m.message || '').length > 80 ? m.message.slice(0, 80) + '…' : m.message;
+    const excerpt = m.message.length > 80 ? m.message.slice(0, 80) + '…' : m.message;
     const subject = m.subject ? `<div style="font-size:.75rem;color:var(--gray-400)">${escapeAttr(m.subject)}</div>` : '';
-    return `<tr style="${m.read ? '' : 'font-weight:600'}">
+    const mailto  = _msgMailto(m.email, m.subject);
+    const emailHtml = mailto
+      ? `<a href="${escapeAttr(mailto)}" data-action="mail" style="color:var(--primary)">${escapeAttr(m.email)}</a>`
+      : escapeAttr(m.email);
+    return `<tr data-id="${escapeAttr(m.id)}" title="Cliquer pour lire le message en entier" style="${m.read ? '' : 'font-weight:600'}">
       <td>
         <div>${escapeAttr(m.name || '—')}</div>
-        <div style="font-size:.75rem;color:var(--primary)">
-          <a href="mailto:${escapeAttr(m.email || '')}" style="color:var(--primary)">${escapeAttr(m.email || '')}</a>
-        </div>
+        <div style="font-size:.75rem;color:var(--primary)">${emailHtml}</div>
       </td>
       <td style="max-width:320px">
         ${subject}
         <div style="font-size:.85rem;font-weight:normal">${escapeAttr(excerpt)}</div>
       </td>
-      <td style="white-space:nowrap;font-size:.8rem">${dateStr}</td>
+      <td style="white-space:nowrap;font-size:.8rem">${escapeAttr(_msgDate(m.created_at, false))}</td>
       <td>${readBadge}</td>
       <td>
         <div class="actions" style="gap:4px">
-          ${!m.read ? `<button class="btn btn-ghost btn-sm" onclick="markMessageRead('${m.id}')">✓ Lu</button>` : ''}
-          <a href="mailto:${escapeAttr(m.email || '')}?subject=Re: ${encodeURIComponent(m.subject || 'Votre message')}" class="btn btn-primary btn-sm">✉️ Répondre</a>
-          <button class="btn btn-danger btn-sm" onclick="confirmDeleteMessage('${m.id}')">🗑️</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="open">👁 Lire</button>
+          ${!m.read ? '<button type="button" class="btn btn-ghost btn-sm" data-action="read">✓ Lu</button>' : ''}
+          ${mailto ? `<a href="${escapeAttr(mailto)}" data-action="mail" class="btn btn-primary btn-sm">✉️ Répondre</a>` : ''}
+          <button type="button" class="btn btn-danger btn-sm" data-action="delete" aria-label="Supprimer">🗑️</button>
         </div>
       </td>
     </tr>`;
   }).join('');
 }
 
+let _msgTableBound = false;
+function _msgBindTable() {
+  if (_msgTableBound) return;
+  const tbody = document.getElementById('messages-table');
+  if (!tbody) return;
+  _msgTableBound = true;
+  tbody.addEventListener('click', e => {
+    const row = e.target.closest('tr[data-id]');
+    if (!row || !tbody.contains(row)) return;
+    const id  = row.dataset.id;          // valeur décodée par le DOM, jamais réinjectée dans du HTML
+    const btn = e.target.closest('[data-action]');
+    const action = btn ? btn.dataset.action : 'open';
+    if (action === 'mail') return;       // laisse le lien mailto: agir normalement
+    if (action === 'read')   return markMessageRead(id);
+    if (action === 'delete') return confirmDeleteMessage(id);
+    if (window.getSelection && String(window.getSelection()).length && !btn) return; // sélection de texte, pas un clic
+    openMessage(id);
+  });
+}
+
+let _msgOpenId = null;
+let _msgLastFocus = null;
+
+function openMessage(id) {
+  const m = adminMessages.find(x => x.id === id);
+  if (!m) return;
+  _msgOpenId = id;
+  _msgLastFocus = document.activeElement;
+  // Contenu non fiable → textContent uniquement.
+  document.getElementById('message-view-title').textContent   = m.subject ? 'Message — ' + m.subject : 'Message';
+  document.getElementById('message-view-name').textContent    = m.name || '—';
+  document.getElementById('message-view-email').textContent   = m.email || '—';
+  document.getElementById('message-view-date').textContent    = _msgDate(m.created_at, true);
+  document.getElementById('message-view-subject').textContent = m.subject || '—';
+  document.getElementById('message-view-body').textContent    = m.message || '(message vide)';
+  const reply  = document.getElementById('message-view-reply');
+  const mailto = _msgMailto(m.email, m.subject);
+  if (mailto) { reply.href = mailto; reply.style.display = ''; }
+  else        { reply.removeAttribute('href'); reply.style.display = 'none'; }
+  document.getElementById('message-overlay').classList.add('open');
+  document.getElementById('message-view-close').focus();
+  if (!m.read) markMessageRead(id);
+}
+
+function closeMessage() {
+  const ov = document.getElementById('message-overlay');
+  if (!ov.classList.contains('open')) return;
+  ov.classList.remove('open');
+  // Ne laisse pas le texte d'un message traîner dans le DOM après fermeture.
+  ['message-view-name','message-view-email','message-view-date','message-view-subject','message-view-body']
+    .forEach(i => { document.getElementById(i).textContent = ''; });
+  _msgOpenId = null;
+  if (_msgLastFocus && document.contains(_msgLastFocus)) _msgLastFocus.focus();
+  _msgLastFocus = null;
+}
+
+(function _msgBindDialog() {
+  const ov = document.getElementById('message-overlay');
+  if (!ov) return;
+  document.getElementById('message-view-close').addEventListener('click', closeMessage);
+  document.getElementById('message-view-close2').addEventListener('click', closeMessage);
+  ov.addEventListener('click', e => { if (e.target === ov) closeMessage(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ov.classList.contains('open')) closeMessage();
+  });
+  document.getElementById('message-view-copy').addEventListener('click', async () => {
+    const m = adminMessages.find(x => x.id === _msgOpenId);
+    if (!m) return;
+    try {
+      await navigator.clipboard.writeText(m.message);   // texte brut, pas de HTML
+      toast('Message copié', 'success');
+    } catch (_) {
+      toast('Copie impossible : sélectionnez le texte à la main', 'error');
+    }
+  });
+  document.getElementById('message-view-delete').addEventListener('click', () => {
+    const id = _msgOpenId;
+    if (!id) return;
+    closeMessage();
+    confirmDeleteMessage(id);
+  });
+})();
+
 async function markMessageRead(id) {
   const headers = await _fbaHeaders().catch(() => null);
   if (!headers) return;
-  const mask = 'updateMask.fieldPaths=read';
+  // exists=true : sans cette précondition, un PATCH arrivé après un DELETE
+  // recréerait un document fantôme { read: true }.
+  const mask = 'updateMask.fieldPaths=read&currentDocument.exists=true';
   try {
-    await fetch(`${_fbaBase()}/contacts/${id}?key=${_fbaApiKey()}&${mask}`, {
+    const res = await fetch(`${_msgUrl(id)}&${mask}`, {
       method: 'PATCH', headers,
       body:   JSON.stringify({ fields: _fbaFields({ read: true }) }),
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const idx = adminMessages.findIndex(m => m.id === id);
     if (idx > -1) adminMessages[idx].read = true;
     _msgUnreadCount = adminMessages.filter(m => !m.read).length;
     renderMessagesStats(); renderMessagesTable(); updateMessagesBadge();
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
 }
 
 function confirmDeleteMessage(id) {
@@ -6514,12 +6679,13 @@ async function deleteMessage(id) {
   const headers = await _fbaHeaders().catch(() => null);
   if (!headers) return;
   try {
-    await fetch(`${_fbaBase()}/contacts/${id}?key=${_fbaApiKey()}`, { method: 'DELETE', headers });
+    const res = await fetch(_msgUrl(id), { method: 'DELETE', headers });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     adminMessages = adminMessages.filter(m => m.id !== id);
     _msgUnreadCount = adminMessages.filter(m => !m.read).length;
     renderMessagesStats(); renderMessagesTable(); updateMessagesBadge();
     toast('Message supprimé', 'success');
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
 }
 
 /* ══════════════════════════════════════════════
