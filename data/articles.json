@@ -1,9 +1,37 @@
 [
   {
+    "id": "psychologue-psychiatre-psychotherapeute-differences",
+    "title": "Psychologue, psychiatre, psychothérapeute : quelles différences ? Qui choisir ?",
+    "type": "article",
+    "excerpt": "Un seul prescrit des médicaments. Un seul fait passer des tests. Et l'un de ces titres n'est même pas protégé par la loi. Le guide clair pour frapper à la bonne porte du premier coup.",
+    "date": "2026-12-04",
+    "date_modified": "2026-12-04",
+    "category": "Thérapies",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/bytjnbivlde5w6r4ctbv",
+    "imagePosition": "50% 50%",
+    "imageZoom": 1,
+    "imageGravity": "none",
+    "imageLayout": "top",
+    "readTime": 8,
+    "author": "John Balthazar",
+    "tags": [
+      "psychologue",
+      "psychiatre",
+      "psychotherapeute",
+      "choisir-son-psy",
+      "alliance-therapeutique"
+    ],
+    "metaDescription": "Psychologue, psychiatre ou psychothérapeute : formations, titres protégés, remboursement et conseils pour savoir lequel consulter selon votre situation.",
+    "articles_lies": [
+      "psy-rembourse-secu-mon-soutien-psy"
+    ],
+    "status": "published"
+  },
+  {
     "id": "cinq-reflexes-se-proteger-pervers-narcissique",
     "title": "Les 5 réflexes qui permettent de se protéger d'un pervers narcissique?",
     "type": "article",
-    "excerpt": "",
+    "excerpt": "Il ne crie pas toujours, et pourtant on se sent vidé et coupable. Voici 5 réflexes concrets, éclairés par la recherche, pour repérer l'emprise et reprendre la main sur la relation.",
     "date": "2026-12-03",
     "date_modified": "2026-12-03",
     "category": "Relations",
@@ -21,9 +49,9 @@
       "violence-psychologique",
       "gray-rock"
     ],
-    "metaDescription": "",
+    "metaDescription": "Pervers narcissique : 5 réflexes concrets et éclairés par la science pour repérer l'emprise, ancrer la réalité et se protéger de la manipulation.",
     "articles_lies": [],
-    "status": "scheduled"
+    "status": "published"
   },
   {
     "id": "meilleurs-livres-tdah-comparatif",
