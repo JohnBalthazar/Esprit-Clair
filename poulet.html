@@ -5698,12 +5698,17 @@ async function loadNewsletterSubscribers() {
       if (!docs.length) {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--gray-400)">Aucun abonné pour l\'instant</td></tr>';
       } else {
+        /* email, source et id sont écrits par des visiteurs anonymes (règle
+           Firestore newsletter : create public) → toujours échappés, et
+           aucun gestionnaire inline construit avec ces valeurs : le bouton
+           est traité par délégation (_nlBindTable). */
+        _nlBindTable();
         tbody.innerHTML = [...docs].sort((a,b) => b.created_at.localeCompare(a.created_at)).map(d => `
-          <tr>
-            <td><strong>${d.email}</strong></td>
-            <td>${d.created_at ? formatDate(d.created_at.split('T')[0]) : '—'}</td>
-            <td><span class="badge badge-gray">${d.source}</span></td>
-            <td><button class="btn btn-danger btn-sm" onclick="unsubscribeNewsletter('${d.id}','${d.email}')">✕ Désabonner</button></td>
+          <tr data-nl-id="${escapeAttr(d.id)}">
+            <td><strong>${escapeAttr(d.email)}</strong></td>
+            <td>${d.created_at ? escapeAttr(formatDate(d.created_at.split('T')[0])) : '—'}</td>
+            <td><span class="badge badge-gray">${escapeAttr(d.source)}</span></td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-action="nl-unsub">✕ Désabonner</button></td>
           </tr>`).join('');
       }
     }
@@ -5730,25 +5735,52 @@ async function loadNewsletterSubscribers() {
 
   } catch(e) {
     if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${escapeAttr(e.message)}</td></tr>`;
-    toast('Erreur newsletter : ' + e.message, 'error');
+    toast('Erreur newsletter : ' + escapeAttr(e.message), 'error');
   }
 }
 
+let _nlTableBound = false;
+function _nlBindTable() {
+  if (_nlTableBound) return;
+  const tbody = document.getElementById('nl-table');
+  if (!tbody) return;
+  _nlTableBound = true;
+  tbody.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action="nl-unsub"]');
+    if (!btn || !tbody.contains(btn)) return;
+    const row = btn.closest('tr[data-nl-id]');
+    if (!row) return;
+    const id = row.dataset.nlId;               // décodé par le DOM, jamais réinjecté dans du HTML
+    const d  = nlSubscribers.find(x => x.id === id);
+    if (d) unsubscribeNewsletter(d.id, d.email);
+  });
+}
+
 async function unsubscribeNewsletter(id, email) {
-  if (!confirm(`Désabonner ${email} ?`)) return;
+  if (!confirm(`Désabonner ${email} ?`)) return;   // boîte native : texte brut
   const apiKey = localStorage.getItem(FB_APIKEY_KEY) || '';
   const project = localStorage.getItem(FB_PROJECT_KEY) || '';
   if (!project || !apiKey) return;
   try {
     // Marquer active=false plutôt que de supprimer (RGPD : conserver la preuve de désinscription)
-    await fetch(`${fbBase()}/newsletter/${id}?key=${apiKey}&updateMask.fieldPaths=active`, {
+    const res = await fetch(`${fbBase()}/newsletter/${encodeURIComponent(id)}?key=${apiKey}&updateMask.fieldPaths=active`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: { active: { booleanValue: false } } })
     });
-    toast(`${email} désabonné(e)`, 'success');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast(`${escapeAttr(email)} désabonné(e)`, 'success');   // toast() utilise innerHTML
     loadNewsletterSubscribers();
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
+}
+
+/* Cellule CSV sûre : guillemets doublés (RFC 4180) et neutralisation des
+   formules tableur (=, +, -, @, tabulation, retour chariot en tête) —
+   les emails/sources sont saisis par des visiteurs anonymes. */
+function _csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
 }
 
 function exportNewsletterCSV() {
@@ -5759,7 +5791,7 @@ function exportNewsletterCSV() {
     d.created_at ? d.created_at.split('T')[0] : '',
     d.source
   ]));
-  const csv  = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const csv  = rows.map(r => r.map(_csvCell).join(',')).join('\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
@@ -5834,7 +5866,7 @@ async function loadAdminComments() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
-    adminComments = rows.filter(r => r.document).map(r => _fbaParse(r.document));
+    adminComments = rows.filter(r => r.document).map(r => _cmtNormalize(_fbaParse(r.document)));
     renderCommentsStats();
     renderCommentsTable();
     updatePendingBadge();
@@ -5844,11 +5876,39 @@ async function loadAdminComments() {
       _fbAdminIdToken = null;
       toast('⚠️ Session Firebase expirée — rechargez la page.', 'error');
     } else {
-      toast('Erreur chargement commentaires : ' + e.message, 'error');
+      toast('Erreur chargement commentaires : ' + escapeAttr(e.message), 'error');
     }
     document.getElementById('comments-table').innerHTML =
       `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--danger)">Erreur : ${escapeAttr(e.message)}</td></tr>`;
   }
+}
+
+/* Les documents `comments` sont créés par des visiteurs anonymes, et leurs
+   champs flag_count/flagged sont modifiables publiquement (signalement).
+   La règle Firestore ne contraint ni le type ni le contenu de tous les
+   champs : on force ici chaque champ dans le type attendu, pour que
+   l'affichage (toujours échappé) et la recherche (.toLowerCase) ne puissent
+   ni exécuter de code ni planter. */
+function _cmtNormalize(c) {
+  const s = v => (v === null || v === undefined) ? '' : String(v);
+  const n = Number(c.flag_count);
+  return {
+    id:               s(c.id),
+    article_id:       s(c.article_id),
+    author_name:      s(c.author_name),
+    author_email:     s(c.author_email),
+    content:          s(c.content),
+    status:           s(c.status),
+    flagged:          c.flagged === true,
+    flag_count:       Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0,
+    admin_reply:      s(c.admin_reply),
+    admin_reply_date: s(c.admin_reply_date),
+    created_at:       s(c.created_at),
+  };
+}
+
+function _cmtUrl(id) {
+  return `${_fbaBase()}/comments/${encodeURIComponent(id)}?key=${_fbaApiKey()}`;
 }
 
 function refreshComments() {
@@ -5923,6 +5983,11 @@ function renderCommentsTable() {
     return;
   }
 
+  /* Tous les champs viennent de visiteurs anonymes (voir _cmtNormalize) :
+     texte toujours échappé, lien d'article uniquement pour un slug valide,
+     et aucun gestionnaire inline construit avec l'id (choisissable par le
+     visiteur à la création) — les boutons passent par _cmtBindTable(). */
+  _cmtBindTable();
   document.getElementById('comments-table').innerHTML = list.map(c => {
     const dateStr = new Date(c.created_at).toLocaleDateString('fr-FR',
       { day: 'numeric', month: 'short', year: 'numeric' });
@@ -5931,43 +5996,69 @@ function renderCommentsTable() {
       c.status === 'rejected' ? '<span class="badge badge-gray">❌ Rejeté</span>'   :
       '<span class="badge badge-orange">⏳ En attente</span>';
     const flagBadge = c.flagged
-      ? `<span class="badge" style="background:#fee2e2;color:#991b1b;margin-left:4px">⚑ ${c.flag_count}</span>` : '';
-    const excerpt  = (c.content || '').length > 90 ? c.content.slice(0, 90) + '…' : c.content;
+      ? `<span class="badge" style="background:#fee2e2;color:#991b1b;margin-left:4px">⚑ ${escapeAttr(String(c.flag_count))}</span>` : '';
+    const content  = String(c.content ?? '');
+    const excerpt  = content.length > 90 ? content.slice(0, 90) + '…' : content;
     const hasReply = c.admin_reply ? '💬 ' : '';
+    const articleCell = /^[a-z0-9-]{1,200}$/.test(c.article_id)
+      ? `<a href="${escapeAttr(c.article_id)}/" target="_blank"
+           style="font-size:.8rem;color:var(--primary);word-break:break-all">${escapeAttr(c.article_id)}</a>`
+      : `<span style="font-size:.8rem;word-break:break-all">${escapeAttr(c.article_id)}</span>`;
 
-    return `<tr>
+    return `<tr data-id="${escapeAttr(c.id)}">
       <td>
         <strong>${escapeAttr(c.author_name)}</strong>
         ${c.author_email ? `<div style="font-size:.72rem;color:var(--gray-400)">${escapeAttr(c.author_email)}</div>` : ''}
       </td>
       <td>
-        <a href="${escapeAttr(c.article_id)}/" target="_blank"
-           style="font-size:.8rem;color:var(--primary);word-break:break-all">${escapeAttr(c.article_id)}</a>
+        ${articleCell}
       </td>
       <td style="max-width:260px">
         <div style="font-size:.85rem">${hasReply}${escapeAttr(excerpt)}</div>
       </td>
-      <td style="white-space:nowrap;font-size:.8rem">${dateStr}</td>
+      <td style="white-space:nowrap;font-size:.8rem">${escapeAttr(dateStr)}</td>
       <td style="white-space:nowrap">${statusBadge}${flagBadge}</td>
       <td>
         <div class="actions" style="flex-wrap:wrap;gap:4px">
-          ${c.status !== 'approved' ? `<button class="btn btn-success btn-sm" title="Approuver" onclick="moderateComment('${c.id}','approved')">✅</button>` : ''}
-          ${c.status !== 'rejected' ? `<button class="btn btn-warning btn-sm" title="Rejeter"   onclick="moderateComment('${c.id}','rejected')">❌</button>` : ''}
-          <button class="btn btn-ghost btn-sm" onclick="openReplyModal('${c.id}')">💬 Répondre</button>
-          <button class="btn btn-danger btn-sm" onclick="confirmDeleteComment('${c.id}')">🗑️</button>
+          ${c.status !== 'approved' ? '<button type="button" class="btn btn-success btn-sm" title="Approuver" data-action="approve">✅</button>' : ''}
+          ${c.status !== 'rejected' ? '<button type="button" class="btn btn-warning btn-sm" title="Rejeter"   data-action="reject">❌</button>' : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-action="reply">💬 Répondre</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="delete">🗑️</button>
         </div>
       </td>
     </tr>`;
   }).join('');
 }
 
+let _cmtTableBound = false;
+function _cmtBindTable() {
+  if (_cmtTableBound) return;
+  const tbody = document.getElementById('comments-table');
+  if (!tbody) return;
+  _cmtTableBound = true;
+  tbody.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn || !tbody.contains(btn)) return;
+    const row = btn.closest('tr[data-id]');
+    if (!row) return;
+    const id = row.dataset.id;                 // décodé par le DOM, jamais réinjecté dans du HTML
+    switch (btn.dataset.action) {
+      case 'approve': moderateComment(id, 'approved'); break;
+      case 'reject':  moderateComment(id, 'rejected'); break;
+      case 'reply':   openReplyModal(id);              break;
+      case 'delete':  confirmDeleteComment(id);        break;
+    }
+  });
+}
+
 /* ── Actions de modération ── */
 async function moderateComment(id, status) {
   const headers = await _fbaHeaders().catch(() => null);
   if (!headers) { toast('Firebase non configuré', 'error'); return; }
-  const mask = 'updateMask.fieldPaths=status';
+  // exists=true : un PATCH sur un document supprimé entre-temps le recréerait.
+  const mask = 'updateMask.fieldPaths=status&currentDocument.exists=true';
   try {
-    const res = await fetch(`${_fbaBase()}/comments/${id}?key=${_fbaApiKey()}&${mask}`, {
+    const res = await fetch(`${_cmtUrl(id)}&${mask}`, {
       method: 'PATCH', headers,
       body:   JSON.stringify({ fields: _fbaFields({ status }) }),
     });
@@ -5976,7 +6067,7 @@ async function moderateComment(id, status) {
     if (idx > -1) adminComments[idx].status = status;
     renderCommentsStats(); renderCommentsTable(); updatePendingBadge();
     toast(status === 'approved' ? '✅ Commentaire approuvé' : '❌ Commentaire rejeté', 'success');
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
 }
 
 function openReplyModal(id) {
@@ -6000,14 +6091,13 @@ async function submitAdminReply() {
   const reply   = (document.getElementById('reply-textarea')?.value || '').trim();
   const headers = await _fbaHeaders().catch(() => null);
   if (!headers) { toast('Firebase non configuré', 'error'); return; }
-  const mask    = reply
-    ? 'updateMask.fieldPaths=admin_reply&updateMask.fieldPaths=admin_reply_date'
-    : 'updateMask.fieldPaths=admin_reply&updateMask.fieldPaths=admin_reply_date';
+  // exists=true : un PATCH sur un document supprimé entre-temps le recréerait.
+  const mask    = 'updateMask.fieldPaths=admin_reply&updateMask.fieldPaths=admin_reply_date&currentDocument.exists=true';
   const payload = reply
     ? { admin_reply: reply, admin_reply_date: new Date().toISOString() }
     : { admin_reply: '',    admin_reply_date: '' };
   try {
-    const res = await fetch(`${_fbaBase()}/comments/${replyingCommentId}?key=${_fbaApiKey()}&${mask}`, {
+    const res = await fetch(`${_cmtUrl(replyingCommentId)}&${mask}`, {
       method: 'PATCH', headers,
       body:   JSON.stringify({ fields: _fbaFields(payload) }),
     });
@@ -6020,7 +6110,7 @@ async function submitAdminReply() {
     document.getElementById('reply-overlay').classList.remove('open');
     renderCommentsTable();
     toast(reply ? '💬 Réponse enregistrée ✅' : 'Réponse supprimée', 'success');
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
 }
 
 function confirmDeleteComment(id) {
@@ -6037,14 +6127,14 @@ async function deleteComment(id) {
   const headers = await _fbaHeaders().catch(() => null);
   if (!headers) { toast('Firebase non configuré', 'error'); return; }
   try {
-    const res = await fetch(`${_fbaBase()}/comments/${id}?key=${_fbaApiKey()}`, {
+    const res = await fetch(_cmtUrl(id), {
       method: 'DELETE', headers,
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     adminComments = adminComments.filter(c => c.id !== id);
     renderCommentsStats(); renderCommentsTable(); updatePendingBadge();
     toast('Commentaire supprimé', 'success');
-  } catch(e) { toast('Erreur : ' + e.message, 'error'); }
+  } catch(e) { toast('Erreur : ' + escapeAttr(e.message), 'error'); }
 }
 
 /* ── Firebase settings ── */

@@ -1228,7 +1228,7 @@ function _renderComments(comments) {
     return `
     <div class="comment-item" id="comment-${esc(c.id)}">
       <div class="comment-header">
-        <div class="comment-avatar" aria-hidden="true">${initials}</div>
+        <div class="comment-avatar" aria-hidden="true">${esc(initials)}</div>
         <div class="comment-author">${esc(c.author_name)}</div>
         <time class="comment-date" datetime="${esc(c.created_at)}">${dateStr}</time>
       </div>
