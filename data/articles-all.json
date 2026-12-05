@@ -2781,7 +2781,7 @@
     "id": "cauchemars-recurrents",
     "title": "Cauchemars récurrents : à quoi ils servent, comment les calmer",
     "type": "article",
-    "excerpt": "",
+    "excerpt": "Toujours le même scénario, ou des variations sur un même thème angoissant. Les cauchemars récurrents touchent 4 à 8% de la population — et une thérapie simple, fondée sur la réécriture du scénario en journée, permet souvent de les réduire nettement.",
     "date": "2026-12-05",
     "date_modified": "2026-12-05",
     "category": "Sommeil",
@@ -2799,13 +2799,13 @@
       "sommeil-paradoxal",
       "therapie-imagerie-mentale"
     ],
-    "metaDescription": "",
+    "metaDescription": "Cauchemars récurrents : prévalence, mécanismes, et la thérapie par répétition d'imagerie mentale (RIM), traitement de référence validé scientifiquement.",
     "articles_lies": [
       "paralysie-du-sommeil",
       "bien-dormir-guide-complet",
       "sommeil-sante-mentale"
     ],
-    "status": "scheduled"
+    "status": "published"
   },
   {
     "id": "psychologue-psychiatre-psychotherapeute-differences",
