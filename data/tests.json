@@ -1,5 +1,19 @@
 [
   {
+    "id": "anxiete-de-sante-hypocondrie-quiz",
+    "title": "Anxiété de santé : quand on n'est pas « hypocondriaque » pour rien - je vous l'avais bien dit !",
+    "desc": "Guetter le moindre symptôme, enchaîner les recherches en ligne, consulter puis douter du diagnostic rassurant : l'anxiété liée à la santé…",
+    "emoji": "🧠",
+    "color": "#6b4e9e",
+    "catLabel": "Troubles Psy",
+    "duration": "5 min",
+    "testUrl": "tests/anxiete-de-sante-hypocondrie-quiz.html",
+    "articleUrl": "articles/anxiete-de-sante-hypocondrie/",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/n5oqelcua0d23vk2gbsk",
+    "isNew": true,
+    "status": "published"
+  },
+  {
     "id": "meilleurs-livres-tdah-comparatif-quiz",
     "title": "Comparatif exhaustif des meilleurs livres TDAH",
     "desc": "Guides médicaux, témoignages, BD illustrées, boîtes à outils pour parents : les rayons débordent de livres sur le TDAH. Lequel choisir…",

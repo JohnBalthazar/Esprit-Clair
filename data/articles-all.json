@@ -2751,7 +2751,7 @@
     "id": "anxiete-de-sante-hypocondrie",
     "title": "Anxiété de santé : quand on n'est pas « hypocondriaque » pour rien - je vous l'avais bien dit !",
     "type": "article",
-    "excerpt": "",
+    "excerpt": "Guetter le moindre symptôme, enchaîner les recherches en ligne, consulter puis douter du diagnostic rassurant : l'anxiété liée à la santé est un vrai trouble, pas un caprice d'« hypocondriaque » — un mot qui, souvent, ne fait qu'ajouter de la honte.",
     "date": "2026-12-06",
     "date_modified": "2026-12-06",
     "category": "Troubles Psy",
@@ -2769,13 +2769,13 @@
       "hypocondrie",
       "troubles-anxieux"
     ],
-    "metaDescription": "",
+    "metaDescription": "Anxiété de santé (hypocondrie) : symptômes, mécanismes et traitements validés. Pourquoi ce trouble mérite d'être pris au sérieux, sans jugement.",
     "articles_lies": [
       "agoraphobie-comprendre",
       "toc-ou-anxiete-difference",
       "anxiete-sociale-phobie-sociale"
     ],
-    "status": "scheduled"
+    "status": "published"
   },
   {
     "id": "cauchemars-recurrents",
