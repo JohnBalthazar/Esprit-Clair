@@ -2721,7 +2721,7 @@
     "id": "agoraphobie-comprendre",
     "title": "Agoraphobie : ce n'est pas la peur de la foule",
     "type": "article",
-    "excerpt": "",
+    "excerpt": "Contrairement à l'idée reçue, l'agoraphobie n'est pas la peur des grands espaces ou de la foule en tant que telle. C'est la peur de ne pas pouvoir s'échapper, ou de ne trouver aucun secours, si l'angoisse devait survenir.",
     "date": "2026-12-07",
     "date_modified": "2026-12-07",
     "category": "Troubles Psy",
@@ -2739,13 +2739,13 @@
       "phobies",
       "troubles-anxieux"
     ],
-    "metaDescription": "",
+    "metaDescription": "Agoraphobie : définition réelle (DSM-5), différence avec la peur de la foule, symptômes et traitement par exposition progressive.",
     "articles_lies": [
       "anxiete-sociale-phobie-sociale",
       "anxiete-de-sante-hypocondrie",
       "crise-angoisse-nuit"
     ],
-    "status": "scheduled"
+    "status": "published"
   },
   {
     "id": "anxiete-de-sante-hypocondrie",
