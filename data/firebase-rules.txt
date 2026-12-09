@@ -13,29 +13,45 @@ service cloud.firestore {
       allow read: if resource.data.status == 'approved';
 
       // ── Soumission publique ──
-      // N'importe qui peut envoyer un commentaire PENDING
+      // N'importe qui peut envoyer un commentaire PENDING.
+      // Champs = exactement ceux envoyés par js/main.js (_fbSubmitComment) ;
+      // id = identifiant auto Firestore (20 caractères alphanumériques) ;
+      // « réponse de la rédaction » obligatoirement vide à la création.
       allow create: if
-        request.resource.data.status    == 'pending'  &&
-        request.resource.data.flagged   == false       &&
+        commentId.matches('[A-Za-z0-9]{20}') &&
+        request.resource.data.keys().hasOnly([
+          'article_id', 'author_name', 'author_email', 'content', 'status',
+          'flagged', 'flag_count', 'admin_reply', 'admin_reply_date', 'created_at'
+        ]) &&
+        request.resource.data.status     == 'pending'  &&
+        request.resource.data.flagged    == false      &&
         request.resource.data.flag_count == 0          &&
         request.resource.data.author_name is string    &&
-        request.resource.data.author_name.size() > 0  &&
+        request.resource.data.author_name.size() > 0   &&
+        request.resource.data.author_name.size() <= 80 &&
         request.resource.data.content is string        &&
-        request.resource.data.content.size() >= 5     &&
-        request.resource.data.content.size() <= 2000  &&
-        request.resource.data.article_id is string;
+        request.resource.data.content.size() >= 5      &&
+        request.resource.data.content.size() <= 2000   &&
+        request.resource.data.article_id is string     &&
+        request.resource.data.article_id.matches('[A-Za-z0-9_-]{1,200}') &&
+        request.resource.data.get('author_email', '') is string        &&
+        request.resource.data.get('author_email', '').size() <= 254    &&
+        request.resource.data.get('admin_reply', '') == ''             &&
+        request.resource.data.get('admin_reply_date', '') == ''        &&
+        request.resource.data.get('created_at', '') is string          &&
+        request.resource.data.get('created_at', '').size() <= 40;
 
       // ── Signalement public ──
       // Seuls flag_count et flagged peuvent être modifiés sans auth,
-      // uniquement sur des commentaires déjà approuvés
+      // uniquement sur des commentaires déjà approuvés : le compteur ne peut
+      // augmenter que de 1 (entier), et flagged ne peut que passer à true.
       allow update: if
-        !('status'           in request.resource.data.diff(resource.data).affectedKeys()) &&
-        !('admin_reply'      in request.resource.data.diff(resource.data).affectedKeys()) &&
-        !('author_name'      in request.resource.data.diff(resource.data).affectedKeys()) &&
-        !('content'          in request.resource.data.diff(resource.data).affectedKeys()) &&
+        resource.data.status == 'approved' &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['flag_count', 'flagged']) &&
-        resource.data.status == 'approved';
+        request.resource.data.flag_count is int &&
+        request.resource.data.flag_count == resource.data.get('flag_count', 0) + 1 &&
+        request.resource.data.flagged == true;
 
       // ── Admin authentifié : accès complet ──
       allow read, write: if request.auth != null;
@@ -45,12 +61,26 @@ service cloud.firestore {
     match /contacts/{contactId} {
 
       // ── Soumission publique du formulaire de contact ──
+      // Champs = exactement ceux envoyés par contact.html ; id auto Firestore ;
+      // message arrivant obligatoirement « non lu » ; objet = un des choix
+      // du formulaire (ou vide) ; tailles plafonnées.
       allow create: if
-        request.resource.data.name is string    &&
-        request.resource.data.name.size() > 0   &&
-        request.resource.data.email is string   &&
-        request.resource.data.message is string &&
-        request.resource.data.message.size() >= 5;
+        contactId.matches('[A-Za-z0-9]{20}') &&
+        request.resource.data.keys().hasOnly([
+          'name', 'email', 'subject', 'message', 'read', 'created_at'
+        ]) &&
+        request.resource.data.name is string       &&
+        request.resource.data.name.size() > 0      &&
+        request.resource.data.name.size() <= 200   &&
+        request.resource.data.email is string      &&
+        request.resource.data.email.size() <= 254  &&
+        request.resource.data.message is string    &&
+        request.resource.data.message.size() >= 5  &&
+        request.resource.data.message.size() <= 10000 &&
+        request.resource.data.get('subject', '') in ['', 'suggestion', 'erreur', 'partenariat', 'autre'] &&
+        request.resource.data.get('read', false) == false              &&
+        request.resource.data.get('created_at', '') is string          &&
+        request.resource.data.get('created_at', '').size() <= 40;
 
       // ── Lecture et gestion par l'admin uniquement ──
       allow read, write: if request.auth != null;
@@ -103,10 +133,24 @@ service cloud.firestore {
     match /newsletter/{subscriberId} {
 
       // ── Inscription publique ──
+      // Champs = exactement ceux envoyés par js/main.js (subscribeNewsletter) ;
+      // id = l'email avec tout caractère hors a-z0-9 remplacé par « _ »
+      // (même calcul que main.js) ; email sans < > " ni espace.
       allow create: if
-        request.resource.data.email is string &&
-        request.resource.data.email.size() > 4 &&
-        request.resource.data.active == true;
+        request.resource.data.keys().hasOnly([
+          'email', 'created_at', 'source', 'consent', 'active'
+        ]) &&
+        request.resource.data.email is string      &&
+        request.resource.data.email.size() > 4     &&
+        request.resource.data.email.size() <= 254  &&
+        request.resource.data.email.matches('[^@<> "]+@[^@<> "]+[.][^@<> "]+') &&
+        subscriberId == request.resource.data.email.replace('[^a-z0-9]', '_') &&
+        request.resource.data.active == true       &&
+        request.resource.data.get('consent', true) == true             &&
+        request.resource.data.get('source', '') is string              &&
+        request.resource.data.get('source', '').size() <= 50           &&
+        (!('created_at' in request.resource.data) ||
+          request.resource.data.created_at is timestamp);
 
       // ── Mise à jour publique autorisée uniquement pour désactiver (active=false) ──
       allow update: if
