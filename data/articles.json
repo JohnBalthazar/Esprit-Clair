@@ -1,5 +1,34 @@
 [
   {
+    "id": "harcelement-moral-travail",
+    "title": "Harcèlement moral au travail : ce que dit la loi et quoi faire",
+    "type": "article",
+    "excerpt": "Le Code du travail définit précisément le harcèlement moral, et prévoit des sanctions pénales pour son auteur. Encore faut-il savoir où se situe la frontière avec un simple conflit — et quelles démarches entreprendre pour se défendre.",
+    "date": "2026-12-09",
+    "date_modified": "2026-12-09",
+    "category": "Travail",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/dh6ab6vkdnsrfxfvf1yx",
+    "imagePosition": "50% 50%",
+    "imageZoom": 1,
+    "imageGravity": "none",
+    "imageLayout": "top",
+    "readTime": 8,
+    "author": "John Balthazar",
+    "tags": [
+      "travail",
+      "harcelement-moral",
+      "droit-du-travail",
+      "souffrance-au-travail"
+    ],
+    "metaDescription": "Harcèlement moral au travail : définition légale (article L1152-1), sanctions pénales, et démarches concrètes pour se protéger et se faire aider.",
+    "articles_lies": [
+      "souffrance-au-travail-guide",
+      "manager-toxique-signes",
+      "arret-travail-burn-out"
+    ],
+    "status": "published"
+  },
+  {
     "id": "loki-sur-le-divan-psychologie-dieu-malice",
     "title": "Loki sur le divan : psychologie d'un dieu de la malice",
     "type": "article",
