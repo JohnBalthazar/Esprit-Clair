@@ -1,5 +1,34 @@
 [
   {
+    "id": "arret-travail-burn-out",
+    "title": "Arrêt de travail pour burn-out : le parcours réel en France",
+    "type": "article",
+    "excerpt": "Consulter, oser le dire, être arrêté : la procédure d'arrêt de travail pour épuisement professionnel reste mal connue, alors qu'elle concerne chaque année des dizaines de milliers de salariés. Voici comment elle se déroule réellement.",
+    "date": "2026-12-10",
+    "date_modified": "2026-12-10",
+    "category": "Travail",
+    "image": "https://res.cloudinary.com/druutw29p/image/upload/f_auto,q_auto,w_1200/ouipsycho/articles/lrdkshyp601iwhrjgldw",
+    "imagePosition": "50% 50%",
+    "imageZoom": 1,
+    "imageGravity": "none",
+    "imageLayout": "top",
+    "readTime": 7,
+    "author": "John Balthazar",
+    "tags": [
+      "travail",
+      "burnout",
+      "arret-de-travail",
+      "souffrance-au-travail"
+    ],
+    "metaDescription": "Arrêt de travail pour burn-out : procédure auprès du médecin traitant, démarches employeur, durée moyenne et droits du salarié en France.",
+    "articles_lies": [
+      "souffrance-au-travail-guide",
+      "burnout-epuisement-professionnel",
+      "reprise-travail-apres-burn-out"
+    ],
+    "status": "published"
+  },
+  {
     "id": "harcelement-moral-travail",
     "title": "Harcèlement moral au travail : ce que dit la loi et quoi faire",
     "type": "article",

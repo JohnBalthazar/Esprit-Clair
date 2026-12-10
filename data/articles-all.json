@@ -2634,7 +2634,7 @@
     "id": "arret-travail-burn-out",
     "title": "Arrêt de travail pour burn-out : le parcours réel en France",
     "type": "article",
-    "excerpt": "",
+    "excerpt": "Consulter, oser le dire, être arrêté : la procédure d'arrêt de travail pour épuisement professionnel reste mal connue, alors qu'elle concerne chaque année des dizaines de milliers de salariés. Voici comment elle se déroule réellement.",
     "date": "2026-12-10",
     "date_modified": "2026-12-10",
     "category": "Travail",
@@ -2652,13 +2652,13 @@
       "arret-de-travail",
       "souffrance-au-travail"
     ],
-    "metaDescription": "",
+    "metaDescription": "Arrêt de travail pour burn-out : procédure auprès du médecin traitant, démarches employeur, durée moyenne et droits du salarié en France.",
     "articles_lies": [
       "souffrance-au-travail-guide",
       "burnout-epuisement-professionnel",
       "reprise-travail-apres-burn-out"
     ],
-    "status": "scheduled"
+    "status": "published"
   },
   {
     "id": "harcelement-moral-travail",
